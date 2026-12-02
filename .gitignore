@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.private/
+private/
+originals/
+optimized/
+playwright-report/
+test-results/
+coverage/
+*.log
+.env*
+!.env.example
+*passphrase*
+*manifest.private*
+.DS_Store

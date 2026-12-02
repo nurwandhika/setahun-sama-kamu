@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { encryptPayload } from '../scripts/lib/envelope.mjs';
+
+const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+const key = 'synthetic-checks-only-never-use-for-real-content';
+
+async function sandbox(t, fixture = false) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'gift-privacy-'));
+  assert.equal(path.dirname(path.resolve(directory)), path.resolve(tmpdir()));
+  assert.ok(path.basename(directory).startsWith('gift-privacy-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const folder of ['scripts/lib', 'public', 'dist/assets']) await mkdir(path.join(directory, folder), { recursive: true });
+  for (const file of ['scripts/check-privacy.mjs', 'scripts/lib/envelope.mjs']) {
+    await copyFile(path.join(projectRoot, file), path.join(directory, file));
+  }
+  execFileSync('git', ['init', '--quiet'], { cwd: directory });
+  await writeFile(path.join(directory, '.gitignore'), '.private/\ndist/\n');
+  const encrypted = await encryptPayload({ version: 1, content: {}, photos: [] }, key, fixture);
+  await writeFile(path.join(directory, 'public/gift.bin'), encrypted);
+  await writeFile(path.join(directory, 'dist/gift.bin'), encrypted);
+  await writeFile(path.join(directory, 'dist/index.html'), '<html><title>Buka hadiah</title></html>');
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'console.log("generic UI");');
+  return directory;
+}
+
+function run(directory, args = []) {
+  return spawnSync(process.execPath, ['scripts/check-privacy.mjs', ...args], {
+    cwd: directory, env: { ...process.env, CI: 'true' }, encoding: 'utf8',
+  });
+}
+
+test('publication guard accepts only the expected encrypted artifact layout', async t => {
+  const directory = await sandbox(t);
+  assert.equal(run(directory).status, 0);
+  await writeFile(path.join(directory, 'dist/assets/leak.webp'), 'synthetic data');
+  assert.notEqual(run(directory).status, 0);
+});
+
+test('CI rejects local fixture envelopes and any fixture override', async t => {
+  const directory = await sandbox(t, true);
+  const result = run(directory);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Fixture package cannot be published/);
+  assert.notEqual(run(directory, ['--allow-fixtures']).status, 0);
+});
+
+test('publication guard rejects plaintext repository media and private staged paths', async t => {
+  const directory = await sandbox(t);
+  await writeFile(path.join(directory, 'raw.jpg'), 'synthetic only');
+  assert.notEqual(run(directory).status, 0);
+  await rm(path.join(directory, 'raw.jpg'));
+  await mkdir(path.join(directory, '.private'));
+  await writeFile(path.join(directory, '.private/private.txt'), 'synthetic only');
+  execFileSync('git', ['add', '--force', '.private/private.txt'], { cwd: directory });
+  assert.notEqual(run(directory).status, 0);
+});
+
+test('publication guard rejects source maps, original URLs, and stale encrypted output', async t => {
+  const directory = await sandbox(t);
+  await writeFile(path.join(directory, 'dist/assets/app.js'), '//# sourceMappingURL=app.js.map');
+  assert.notEqual(run(directory).status, 0);
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'fetch("https://drive.google.com/example")');
+  assert.notEqual(run(directory).status, 0);
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'console.log("generic UI");');
+  await writeFile(path.join(directory, 'dist/gift.bin'), await encryptPayload({}, key));
+  assert.notEqual(run(directory).status, 0);
+});

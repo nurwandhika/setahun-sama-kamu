@@ -1,0 +1,59 @@
+name: Deploy encrypted gift
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Test validators and encryption
+        run: npm test
+      - name: Build generic UI and copy encrypted package
+        run: npm run build
+      - name: Install browser for generic fixture checks
+        run: npx playwright install --with-deps chromium
+      - name: Test phone and desktop flows using ephemeral fixtures
+        run: npm run test:e2e
+      - name: Validate source and exact publish directory
+        run: npm run check:privacy
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload verified publish directory
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
