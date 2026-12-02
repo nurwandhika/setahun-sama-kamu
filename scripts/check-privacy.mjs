@@ -4,6 +4,7 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectEnvelope } from './lib/envelope.mjs';
+import { readUnlockSecret, unlockKind, unlockSecretNeedles } from './lib/unlock-policy.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -38,10 +39,13 @@ function collectText(value, output) {
 
 async function getSensitiveNeedles() {
   const needles = new Set();
+  let unlockConfig;
   const manifestPath = path.join(privateDir, 'manifest.json');
   if (existsSync(manifestPath)) {
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
     if (manifest.version !== 1 || !manifest.content || !Array.isArray(manifest.photos)) fail('Invalid local privacy manifest.');
+    unlockConfig = manifest.unlock;
+    unlockKind(unlockConfig);
     collectText(manifest.content, needles);
     for (const photo of manifest.photos) {
       collectText(photo.alt, needles);
@@ -57,9 +61,8 @@ async function getSensitiveNeedles() {
   }
   const passwordFile = path.join(privateDir, 'passphrase.txt');
   if (existsSync(passwordFile)) {
-    const password = (await readFile(passwordFile, 'utf8')).trim();
-    if (password.length < 32) fail('Invalid local passphrase file.');
-    needles.add(password.toLowerCase());
+    const password = readUnlockSecret(await readFile(passwordFile, 'utf8'));
+    for (const needle of unlockSecretNeedles(password, unlockConfig)) needles.add(needle);
   } else if (process.env.CI !== 'true') {
     fail('Local publication checks require the ignored passphrase file.');
   }

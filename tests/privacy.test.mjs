@@ -16,7 +16,7 @@ async function sandbox(t, fixture = false) {
   assert.ok(path.basename(directory).startsWith('gift-privacy-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const folder of ['scripts/lib', 'public', 'dist/assets']) await mkdir(path.join(directory, folder), { recursive: true });
-  for (const file of ['scripts/check-privacy.mjs', 'scripts/lib/envelope.mjs']) {
+  for (const file of ['scripts/check-privacy.mjs', 'scripts/lib/envelope.mjs', 'scripts/lib/unlock-policy.mjs']) {
     await copyFile(path.join(projectRoot, file), path.join(directory, file));
   }
   execFileSync('git', ['init', '--quiet'], { cwd: directory });
@@ -29,9 +29,9 @@ async function sandbox(t, fixture = false) {
   return directory;
 }
 
-function run(directory, args = []) {
+function run(directory, args = [], ci = true) {
   return spawnSync(process.execPath, ['scripts/check-privacy.mjs', ...args], {
-    cwd: directory, env: { ...process.env, CI: 'true' }, encoding: 'utf8',
+    cwd: directory, env: { ...process.env, CI: ci ? 'true' : '' }, encoding: 'utf8',
   });
 }
 
@@ -70,4 +70,37 @@ test('publication guard rejects source maps, original URLs, and stale encrypted 
   await writeFile(path.join(directory, 'dist/assets/app.js'), 'console.log("generic UI");');
   await writeFile(path.join(directory, 'dist/gift.bin'), await encryptPayload({}, key));
   assert.notEqual(run(directory).status, 0);
+});
+
+async function writePrivatePolicy(directory, unlock, secret) {
+  await mkdir(path.join(directory, '.private'), { recursive: true });
+  await writeFile(path.join(directory, '.private/manifest.json'), JSON.stringify({
+    version: 1, mode: 'real', content: {}, photos: [], ...(unlock ? { unlock } : {}),
+  }));
+  await writeFile(path.join(directory, '.private/passphrase.txt'), `${secret}\n`);
+}
+
+test('local privacy guard accepts a birthday only with explicit valid private policy', async t => {
+  const directory = await sandbox(t);
+  await writePrivatePolicy(directory, undefined, '15071997');
+  assert.notEqual(run(directory, [], false).status, 0);
+  await writePrivatePolicy(directory, { kind: 'birthday', format: 'DDMMYYYY' }, '15071997');
+  assert.equal(run(directory, [], false).status, 0);
+  await writePrivatePolicy(directory, { kind: 'birthday', format: 'DDMMYYYY' }, '31042004');
+  const result = run(directory, [], false);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stderr.includes('31042004'), false);
+});
+
+test('local privacy guard rejects plaintext birthday variants without blocking standalone years', async t => {
+  const directory = await sandbox(t);
+  await writePrivatePolicy(directory, { kind: 'birthday', format: 'DDMMYYYY' }, '15071997');
+  for (const variant of ['15071997', '1997-07-15', '15/07/1997', '15 Juli 1997', 'July 15, 1997']) {
+    await writeFile(path.join(directory, 'dist/assets/app.js'), `console.log(${JSON.stringify(variant)});`);
+    const result = run(directory, [], false);
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stderr.includes(variant), false);
+  }
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'const genericYear = 1997;');
+  assert.equal(run(directory, [], false).status, 0);
 });

@@ -6,6 +6,8 @@ export interface Photo {
   dateLabel?: string;
   focalPoint?: [number, number];
   url?: string;
+  width?: number;
+  height?: number;
 }
 export interface Gift {
   version: number;
@@ -22,12 +24,14 @@ export async function unlock(password: string): Promise<Gift> {
   const decoded = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(25,37),additionalData:bytes.slice(0,37)}, key, bytes.slice(37));
   const gift: Gift = JSON.parse(new TextDecoder().decode(decoded));
   if (gift.version !== 1 || gift.photos.length !== 7 || !gift.content?.title || !Array.isArray(gift.content.chapters)) throw new Error('unavailable');
-  for (const photo of gift.photos) {
+  try {for (const photo of gift.photos) {
     if (photo.mime !== 'image/webp') throw new Error('unavailable');
     const binary = atob(photo.data);
     const data = Uint8Array.from(binary, c=>c.charCodeAt(0));
     photo.url = URL.createObjectURL(new Blob([data], {type:photo.mime}));
     photo.data = '';
-  }
+    const image = new Image();image.src=photo.url;
+    await image.decode();photo.width=image.naturalWidth;photo.height=image.naturalHeight;
+  }} catch {gift.photos.forEach(photo=>{if(photo.url)URL.revokeObjectURL(photo.url);});throw new Error('unavailable');}
   return gift;
 }

@@ -3,11 +3,12 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { encryptPayload } from '../../scripts/lib/envelope.mjs';
 import { BOARDS, type Cell } from '../../src/game.ts';
+import { INITIAL_SWAPS } from '../../src/photo-game.ts';
 
 // Default QA uses an ephemeral generic fixture. No private assets or key are needed.
 // GIFT_E2E_REAL=1 tests the actual package, with the key read only at runtime.
 const realPayload = process.env.GIFT_E2E_REAL === '1';
-const fixtureKey = 'generic-local-test-fixture-key-never-used-for-real-content';
+const fixtureKey = '14091991'; // Invented date used only by the intercepted QA fixture.
 let fixture: Buffer;
 let privateKey: string;
 
@@ -33,13 +34,14 @@ test.beforeEach(async ({ page }) => {
   if (!realPayload) await page.route('**/gift.bin', route => route.fulfill({ body: fixture, contentType: 'application/octet-stream' }));
 });
 
-async function openGift(page: Page, wrong = false) {
+async function openGift(page: Page, wrong = false, formatted = false) {
+  const date = wrong ? '25081990' : realPayload ? privateKey : fixtureKey;
   // Do not use locator.fill(secret): Playwright action errors can log its value.
   await page.evaluate(value => {
     const input = document.querySelector<HTMLInputElement>('#password')!;
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-  }, wrong ? 'incorrect-test-key' : realPayload ? privateKey : fixtureKey);
+  }, formatted ? `${date.slice(0, 2)}/${date.slice(2, 4)}/${date.slice(4)}` : date);
   await page.locator('#unlock-form button[type="submit"]').click();
   if (wrong) await expect(page.locator('#unlock-error')).toContainText('belum cocok');
   else await expect(page.locator('#unlock-form')).toHaveCount(0);
@@ -73,7 +75,28 @@ async function imageReady(page: Page) {
 }
 
 async function progress(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('gift-progress-v1')!));
+  return page.evaluate(() => JSON.parse(localStorage.getItem('gift-progress-v2')!));
+}
+
+async function reachable(page: Page, selectors: string[]) {
+  for (const selector of selectors) {
+    const control = page.locator(selector);
+    await control.scrollIntoViewIfNeeded();
+    await expect(control).toBeInViewport({ ratio: 0.75 });
+    expect(await control.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return top !== null && (top === element || element.contains(top));
+    })).toBe(true);
+  }
+}
+
+async function referencePhoto(page: Page) {
+  await page.locator('#reference').click();
+  await expect(page.locator('dialog')).toBeVisible();
+  await expect.poll(() => page.locator('dialog img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await page.locator('.close-photo').click();
+  await expect(page.locator('dialog')).toHaveCount(0);
 }
 
 async function dragBetween(page: Page, start: Cell, end: Cell) {
@@ -118,7 +141,8 @@ async function swipePhoto(page: Page, direction: 'left' | 'right') {
   }
 }
 
-test('complete unlocked flow, both boards, photo swap, album and refresh', async ({ page }) => {
+test('birthday unlock, route, three photo rounds, completion, album and replay', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const requests: string[] = [];
   const runtimeErrors: string[] = [];
   page.on('request', request => requests.push(request.url()));
@@ -128,7 +152,13 @@ test('complete unlocked flow, both boards, photo swap, album and refresh', async
   await expect(page.locator('#unlock-form')).toBeVisible();
   await expect(page.locator('img, audio')).toHaveCount(0);
   await expect(page.locator('.edition')).toHaveText('UNTUK DIBUKA PELAN-PELAN');
+  await expect(page.locator('#password')).toHaveAttribute('inputmode', 'numeric');
+  await page.locator('#password').fill('120');
+  await page.locator('#unlock-form button[type="submit"]').click();
+  await expect(page.locator('#unlock-error')).toContainText('8 angka');
+  expect(requests.filter(url => url.endsWith('/gift.bin'))).toHaveLength(0);
   await noOverflow(page);
+  await reachable(page, ['#password', '#unlock-form button[type="submit"]']);
   await openGift(page, true);
   await expect(page.locator('img')).toHaveCount(0);
   await openGift(page);
@@ -144,20 +174,45 @@ test('complete unlocked flow, both boards, photo swap, album and refresh', async
   await page.locator('#next').click();
   await imageReady(page);
   await page.locator('#next').click();
-  await expect(page.locator('.tile')).toHaveCount(9);
-  await noOverflow(page);
-  for (const index of [0, 1, 4, 7]) await page.locator(`[data-tile="${index}"]`).click();
-  await expect(page.locator('.swap-board')).toHaveClass(/solved/);
-  await page.locator('#skip').click();
-  for (let index = 0; index < 3; index += 1) {
+  const solutions = [[[0, 1], [4, 7]], [[2, 5], [6, 8]], [[0, 3], [4, 8], [6, 7]]];
+  for (let round = 0; round < 3; round += 1) {
+    await expect(page.locator('.tile')).toHaveCount(9);
+    await expect(page.locator('.photo-rounds [aria-current="step"]')).toHaveText(`Foto ${round + 1}`);
+    expect((await progress(page)).round).toBe(round);
+    await noOverflow(page);
+    await reachable(page, ['#swap-reset', '#swap-hint', '#reference', '#skip']);
+    await referencePhoto(page);
+    const photoUrl = await page.locator('[data-tile="0"]').evaluate(element => getComputedStyle(element).backgroundImage);
+    expect(photoUrl).toContain('blob:');
+    for (let move = 0; move < solutions[round].length; move += 1) {
+      for (const tile of solutions[round][move]) await page.locator(`[data-tile="${tile}"]`).click();
+      if (move === 0) {
+        const savedTiles = (await progress(page)).tiles;
+        await page.reload();
+        await expect(page.locator('#unlock-form')).toBeVisible();
+        await openGift(page, false, true);
+        expect((await progress(page)).round).toBe(round);
+        expect((await progress(page)).tiles).toEqual(savedTiles);
+      }
+    }
+    await expect(page.locator('.swap-board')).toHaveClass(/solved/);
+    await page.locator('#skip').click();
+    expect((await progress(page)).photo).toBe(round + 2);
     await imageReady(page);
     await page.locator('#next').click();
   }
-  await expect(page.locator('.wall')).toBeVisible();
+  await expect(page.locator('.completion-board')).toBeVisible();
+  await expect(page.locator('.photo-slot.gap')).toHaveCount(3);
   await noOverflow(page);
-  for (const cell of BOARDS[1].solution) await tapCell(page, cell);
-  await expect(page.locator('#path-count')).toHaveText('25 / 25 kotak');
-  await expect(page.locator('#stamp')).toHaveText('TERBUKA');
+  await reachable(page, ['#completion-reset', '#completion-hint', '#reference', '#skip']);
+  await referencePhoto(page);
+  for (const piece of [7, 1, 4]) {
+    await page.locator(`[data-piece="${piece}"]`).click();
+    await page.locator(`[data-slot="${piece}"]`).click();
+  }
+  await expect(page.locator('.completion-board')).toHaveClass(/solved/);
+  await expect(page.locator('.photo-slot.gap')).toHaveCount(0);
+  await expect(page.locator('#completion-hint')).toBeDisabled();
   await page.locator('#skip').click();
   await imageReady(page);
   await page.locator('#next').click();
@@ -189,17 +244,30 @@ test('complete unlocked flow, both boards, photo swap, album and refresh', async
   await expect(page.locator('#next')).toBeDisabled();
   expect((await progress(page)).stage).toBe('album');
   expect((await progress(page)).photo).toBe(6);
+  await reachable(page, ['#restart']);
+  await page.locator('#restart').click();
+  await expect(page.locator('#start')).toBeVisible();
+  const reset = await progress(page);
+  expect(reset.stage).toBe('cover');
+  expect(reset.revealed).toBe(7);
+  expect(reset.tiles).toEqual(INITIAL_SWAPS);
+  expect(reset.round).toBe(0);
+  expect(reset.placed).toEqual([]);
+  expect(reset.paths).toEqual([[], []]);
+  await page.locator('#open-album').click();
+  await imageReady(page);
+  expect((await progress(page)).stage).toBe('album');
   const storage = await page.evaluate(() => Object.keys(localStorage));
-  expect(storage).toEqual(['gift-progress-v1']);
+  expect(storage).toEqual(['gift-progress-v2']);
   const stored = await progress(page);
-  expect(Object.keys(stored).sort()).toEqual(['paths', 'photo', 'revealed', 'stage', 'tiles', 'version']);
+  expect(Object.keys(stored).sort()).toEqual(['paths', 'photo', 'placed', 'revealed', 'round', 'stage', 'tiles', 'version']);
   const origin = new URL(page.url()).origin;
   expect(requests.filter(url => /^https?:/.test(url) && new URL(url).origin !== origin)).toEqual([]);
   expect(requests.filter(url => /^https?:/.test(url) && /\.(?:jpe?g|png|webp|heic|mp3|wav)(?:\?|$)/i.test(url))).toEqual([]);
   expect(runtimeErrors).toEqual([]);
 });
 
-test('illegal moves, keyboard, hints, fast drags, wall, skip and reduced motion', async ({ page }) => {
+test('route drags, photo hints, wrong matching, reset, skips and reduced motion', async ({ page }) => {
   await page.goto('./');
   await openGift(page);
   await page.locator('#start').click();
@@ -241,16 +309,35 @@ test('illegal moves, keyboard, hints, fast drags, wall, skip and reduced motion'
   await page.locator('[data-tile="0"]').click();
   await expect(page.locator('[data-tile="0"]')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#swap-hint').click();
-  expect((await progress(page)).tiles).toEqual([0, 1, 2, 3, 7, 5, 6, 4, 8]);
+  expect((await progress(page)).tiles[0]).toEqual([0, 1, 2, 3, 7, 5, 6, 4, 8]);
   await page.locator('#swap-reset').click();
-  expect((await progress(page)).tiles).toEqual([1, 0, 2, 3, 7, 5, 6, 4, 8]);
-  await page.locator('#skip').click();
-  for (let index = 0; index < 3; index += 1) await page.locator('#next').click();
-  for (const cell of BOARDS[1].solution.slice(0, 3)) await tapCell(page, cell);
-  await dragBetween(page, [4, 4], [3, 4]);
-  await expect(page.locator('#path-count')).toHaveText('3 / 25 kotak');
-  await page.locator('#reset').click();
-  await expect(page.locator('#path-count')).toHaveText('0 / 25 kotak');
+  expect((await progress(page)).tiles[0]).toEqual(INITIAL_SWAPS[0]);
+  for (let round = 0; round < 3; round += 1) {
+    expect((await progress(page)).round).toBe(round);
+    await page.locator('#skip').click();
+    await imageReady(page);
+    await page.locator('#next').click();
+  }
+  await page.locator('[data-slot="1"]').click();
+  expect((await progress(page)).placed).toEqual([]);
+  await expect(page.locator('.route-status')).toContainText('Pilih satu potongan');
+  await page.locator('[data-piece="7"]').press('Enter');
+  await expect(page.locator('[data-piece="7"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-slot="1"]').press('Enter');
+  expect((await progress(page)).placed).toEqual([]);
+  await expect(page.locator('.route-status')).toContainText('Belum pas');
+  await page.locator('[data-slot="7"]').press('Enter');
+  expect((await progress(page)).placed).toEqual([7]);
+  await page.reload();
+  await openGift(page);
+  expect((await progress(page)).placed).toEqual([7]);
+  await expect(page.locator('[data-piece="7"]')).toBeDisabled();
+  await expect(page.locator('[data-slot="7"]')).toBeDisabled();
+  await page.locator('#completion-hint').click();
+  expect((await progress(page)).placed).toEqual([7, 1]);
+  await page.locator('#completion-reset').click();
+  expect((await progress(page)).placed).toEqual([]);
+  await expect(page.locator('.photo-slot.gap')).toHaveCount(3);
   await page.locator('#skip').click();
   await imageReady(page);
   await page.locator('#next').click();
@@ -258,4 +345,31 @@ test('illegal moves, keyboard, hints, fast drags, wall, skip and reduced motion'
   await page.locator('#lock').click();
   await expect(page.locator('img')).toHaveCount(0);
   await expect(page).toHaveTitle('Buka hadiah');
+});
+
+test('existing progress migrates and corrupted placement safely restarts', async ({ page }) => {
+  await page.goto('./');
+  for (const oldStage of ['album', 'route2']) {
+    await page.evaluate(({ stage, tiles }) => {
+      localStorage.clear();
+      localStorage.setItem('gift-progress-v1', JSON.stringify({ version: 1, stage, photo: stage === 'album' ? 3 : 0, paths: [[], []], tiles, revealed: stage === 'album' ? 7 : 5 }));
+    }, { stage: oldStage, tiles: INITIAL_SWAPS[0] });
+    await page.reload();
+    await openGift(page);
+    expect((await progress(page)).stage).toBe(oldStage === 'album' ? 'album' : 'complete');
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['gift-progress-v2']);
+    if (oldStage === 'album') {
+      expect((await progress(page)).photo).toBe(3);
+      await imageReady(page);
+    } else await expect(page.locator('.completion-board')).toBeVisible();
+  }
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('gift-progress-v2')!);
+    state.placed = [1, 1];
+    localStorage.setItem('gift-progress-v2', JSON.stringify(state));
+  });
+  await page.reload();
+  await openGift(page);
+  await expect(page.locator('#start')).toBeVisible();
+  expect((await progress(page)).placed).toEqual([]);
 });

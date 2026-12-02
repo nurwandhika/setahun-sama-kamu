@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import heicConvert from 'heic-convert';
 import { encryptPayload, decryptPayload } from './lib/envelope.mjs';
+import { readUnlockSecret, unlockKind, validateUnlockSecret } from './lib/unlock-policy.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const privateDir = path.join(root, '.private');
@@ -84,7 +85,15 @@ async function main() {
   if (trackedPrivate.trim()) throw new Error('Private files are tracked; packaging refused.');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   validateManifest(manifest);
+  const kind = unlockKind(manifest.unlock);
   const canonicalPrivateDir = await realpath(privateDir);
+  if (!existsSync(passphrasePath)) {
+    if (kind === 'birthday') throw new Error('Birthday unlock requires an existing local secret file.');
+    await writeFile(passphrasePath, `${randomBytes(32).toString('base64url')}\n`, { mode: 0o600, flag: 'wx' });
+  }
+  if (!contained(canonicalPrivateDir, await realpath(passphrasePath))) throw new Error('Invalid passphrase file location.');
+  const passphrase = readUnlockSecret(await readFile(passphrasePath, 'utf8'));
+  validateUnlockSecret(passphrase, manifest.unlock);
   const sources = [];
   for (const photo of manifest.photos) {
     const source = await realpath(path.resolve(privateDir, photo.source));
@@ -104,14 +113,6 @@ async function main() {
       ...(photo.caption !== undefined ? { caption: photo.caption } : {}),
       ...(photo.dateLabel !== undefined ? { dateLabel: photo.dateLabel } : {}),
       ...(photo.focalPoint !== undefined ? { focalPoint: photo.focalPoint } : {}) });
-  }
-  if (!existsSync(passphrasePath)) {
-    await writeFile(passphrasePath, `${randomBytes(32).toString('base64url')}\n`, { mode: 0o600, flag: 'wx' });
-  }
-  if (!contained(canonicalPrivateDir, await realpath(passphrasePath))) throw new Error('Invalid passphrase file location.');
-  const passphrase = (await readFile(passphrasePath, 'utf8')).replace(/\r?\n$/, '');
-  if (passphrase.length < 32 || passphrase.length > 256 || /\s/.test(passphrase)) {
-    throw new Error('The local passphrase must be at least 32 characters without whitespace.');
   }
   const payload = { version: 1, content: manifest.content, photos };
   const encrypted = await encryptPayload(payload, passphrase, manifest.mode === 'fixture');
