@@ -94,7 +94,7 @@ The [deployment workflow](./.github/workflows/deploy.yml) runs only on manual di
 
 The Pages URL may be public even for a private repository. Check the deployed page while signed out, confirm the generic lock screen and wrong-password handling, then privately verify the real unlock and all photos. Test narrow mobile, desktop, keyboard, touch, refresh/resume, reduced motion, and album navigation. Simulated mobile tests do not replace a quick check in an actual phone browser.
 
-## Optional second chapter — local review draft
+## Optional second chapter
 
 The second chapter is an illustrated drawer with five independent single-player activities: word-chip assembly, phrase sorting, a branching paper television, a turn-based packing board, and a matching scrapbook. The final note opens even after skipping or mismatching the archive. Every activity can be replayed from the drawer. The 4×4 packing board has a breadth-first solver; hints use the current arrangement rather than a prerecorded answer. Its shortest solution is eight moves.
 
@@ -113,15 +113,15 @@ npm run check:privacy
 npm run preview -- --port 4173
 ```
 
-Open the local server at the configured project subpath, unlock, and choose **Buka Chapter 2**. Public browser fixtures are explicitly fictional and generated in memory. The second-chapter E2E suite intentionally refuses non-local URLs while this is a review draft. Run its focused checks with:
+Open the local server at the configured project subpath, unlock, and choose **Buka Chapter 2**. Public browser fixtures are explicitly fictional and generated in memory. The second-chapter E2E suite refuses non-local URLs by default. Run its focused checks with:
 
 ```sh
 npm run test:e2e -- tests/e2e/chapter-two.spec.ts
 ```
 
-For real-content checks, use the private runtime environment flag shown above. Screenshots, traces and videos remain disabled for automated runs; any separate private visual QA belongs under `.private/qa/`.
+For real-content checks, use the private runtime environment flag shown above. After an approved release, live verification additionally requires `GIFT_E2E_ALLOW_REMOTE=1` and `GIFT_E2E_URL` set to the verified Pages URL. Screenshots, traces and videos remain disabled for automated runs; any separate private visual QA belongs under `.private/qa/`.
 
-This draft is developed on `feat/chapter-two-chat-arcade`. Do not push to the deployment branch or dispatch a deployment until the owner approves the selected material and draft. Once approved, the exact release sequence is:
+Chapter 2 was developed on `feat/chapter-two-chat-arcade`. Future changes to private material should be reviewed before release. Once approved, the release sequence for a reviewed feature branch is:
 
 ```sh
 git switch main

@@ -11,9 +11,10 @@ let key: string;
 let encrypted: Buffer;
 
 test.beforeAll(async () => {
-  // This chapter is a local draft. Never make requests to a deployed gift here.
-  if (process.env.GIFT_E2E_URL && !/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//.test(process.env.GIFT_E2E_URL)) {
-    throw new Error('Chapter draft verification requires a local preview URL.');
+  // CI and ordinary QA stay local; a reviewed release can explicitly opt in to live checks.
+  if (process.env.GIFT_E2E_URL && !/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//.test(process.env.GIFT_E2E_URL)
+    && process.env.GIFT_E2E_ALLOW_REMOTE !== '1') {
+    throw new Error('Remote chapter verification requires explicit opt-in.');
   }
   if (realPayload) {
     key = (await readFile(new URL('../../.private/passphrase.txt', import.meta.url), 'utf8')).trim();
