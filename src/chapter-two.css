@@ -1,0 +1,261 @@
+.chapter-two {
+  --arcade-sheet: #fffaf1;
+  --arcade-kraft: #ddccb1;
+  --arcade-rule: #bcae98;
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+  padding-block: 0;
+  color: var(--ink);
+}
+
+.chapter-two button { min-width: 44px; min-height: 48px; }
+.chapter-two .arcade-main { width: 100%; max-width: 640px; margin-inline: auto; padding-block: 20px 12px; }
+.chapter-two button:focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
+.chapter-two .arcade-prop { display: block; width: 100%; height: auto; color: var(--ink); pointer-events: none; }
+.chapter-two .arcade-intro h1, .chapter-two .arcade-screen-heading h1 { margin: 12px 0 14px; color: var(--ink); font: 400 clamp(32px, 9vw, 46px)/1.08 Georgia, 'Times New Roman', serif; letter-spacing: -.04em; }
+.chapter-two .arcade-intro, .chapter-two .arcade-instruction { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.chapter-two .arcade-note { font: 17px/1.6 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-date { margin-top: 12px; color: var(--muted); font: 12px/1.5 'Courier New', monospace; }
+.chapter-two .arcade-screen { width: 100%; }
+.chapter-two .arcade-back { display: block; margin: -8px 0 12px; padding-left: 0; color: var(--muted); }
+.chapter-two .arcade-suggested { width: 100%; margin-top: 10px; }
+.chapter-two .arcade-reset { display: block; margin: 8px auto 0; color: var(--muted); }
+
+/* An uneven cabinet of objects: the illustration is the navigation. */
+.chapter-two .arcade-drawer {
+  position: relative;
+  min-height: 700px;
+  margin: 22px 0 16px;
+  border: 4px double #b8a48a;
+  background: #e8decc;
+  box-shadow: 4px 5px 0 #dcd0bc;
+  isolation: isolate;
+}
+.chapter-two .arcade-drawer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 233px 9px auto;
+  height: 1px;
+  background: #b7a68d;
+  box-shadow: 0 228px 0 #b7a68d;
+}
+.chapter-two .arcade-drawer::after { content: ''; position: absolute; bottom: 13px; left: calc(50% - 25px); width: 50px; height: 6px; border: 1px solid #a28d71; background: #f2eadc; }
+.chapter-two .arcade-object {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 46%;
+  padding: 6px 5px 10px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  text-align: center;
+  transform: rotate(var(--prop-tilt, -4deg));
+  transition: transform .18s ease;
+}
+.chapter-two .arcade-object:nth-child(1) { top: 8px; left: 1%; --prop-tilt: -7deg; }
+.chapter-two .arcade-object:nth-child(2) { top: 26px; right: 0; --prop-tilt: 7deg; }
+.chapter-two .arcade-object:nth-child(3) { top: 244px; left: 0; --prop-tilt: 4deg; }
+.chapter-two .arcade-object:nth-child(4) { top: 253px; right: 1%; --prop-tilt: -6deg; }
+.chapter-two .arcade-object:nth-child(5) { top: 475px; left: 27%; --prop-tilt: -3deg; }
+.chapter-two .arcade-object .arcade-prop { width: min(100%, 112px); height: 112px; }
+.chapter-two .arcade-object-number { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid #8a7660; border-radius: 50%; background: var(--paper); color: var(--red); font: 12px/1 'Courier New', monospace; }
+.chapter-two .arcade-object-label { width: 100%; margin-top: 3px; font: 16px/1.18 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-object-state { margin-top: 5px; color: var(--muted); font: 12px/1.3 'Courier New', monospace; }
+.chapter-two .arcade-object.is-complete .arcade-object-state { color: var(--red); }
+.chapter-two .arcade-object.is-complete .arcade-object-number { border-color: var(--red); background: var(--red); color: var(--arcade-sheet); }
+.chapter-two .arcade-object.is-collected .arcade-object-state { color: var(--red); }
+.chapter-two .arcade-object.is-collected .arcade-object-number { border-color: var(--red); background: var(--red); color: var(--arcade-sheet); }
+.chapter-two .arcade-period { margin-top: 10px; }
+.chapter-two .arcade-drawer-actions > p { margin-top: 12px; color: var(--muted); text-align: center; }
+
+@media (hover: hover) {
+  .chapter-two .arcade-object:hover { transform: translateY(-3px) rotate(var(--prop-tilt, -4deg)); }
+}
+
+/* Word chips sit on ruled paper, with room for both a line and corrections. */
+
+/* A single speech bubble moves across a sorting desk. */
+.chapter-two .arcade-sort-desk { position: relative; margin-top: 24px; padding: 8px 4px 20px; border-bottom: 2px solid #b7a68d; }
+
+/* Paper television and a separate, oversized remote make a branching scene. */
+.chapter-two .arcade-tv { position: relative; padding: 14px 14px 24px; border: 2px solid var(--ink); border-radius: 14px; background: var(--arcade-kraft); box-shadow: 4px 4px 0 #cdbb9f; }
+.chapter-two .arcade-tv::before { content: ''; position: absolute; top: -15px; left: calc(50% - 14px); width: 28px; height: 28px; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); transform: rotate(45deg); z-index: -1; }
+.chapter-two .arcade-tv-screen { min-height: 170px; padding: 22px 16px; border: 1px solid #94836a; border-radius: 7px; background: var(--arcade-sheet); }
+.chapter-two .arcade-tv-screen p { font: 22px/1.4 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-remote { position: relative; display: grid; gap: 9px; width: min(100%, 300px); margin: 24px auto 0; padding: 24px 14px 14px; border: 1px solid var(--ink); border-radius: 24px 24px 12px 12px; background: #e3d7c2; transform: rotate(1deg); }
+.chapter-two .arcade-remote::before, .chapter-two .arcade-remote::after { content: ''; position: absolute; top: 10px; left: calc(50% - 12px); width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
+.chapter-two .arcade-remote::after { left: calc(50% + 8px); }
+.chapter-two .arcade-remote button { padding: 12px 14px; border: 1px solid #8a7a65; border-radius: 8px; background: var(--arcade-sheet); font-size: 14px; line-height: 1.4; text-align: left; }
+
+/* A small packing surface is deliberately a grid; each cell stays finger-sized. */
+.chapter-two .arcade-packing-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); width: min(100%, 340px); aspect-ratio: 1; margin: 20px auto 0; gap: 4px; padding: 6px; border: 2px solid var(--ink); border-radius: 12px; background: #d8c9b1; }
+
+/* A fold and paper corners connect the archive, rather than quiz card borders. */
+.chapter-two .arcade-scrapbook { position: relative; margin: 24px 0; padding: 20px 14px; border: 1px solid #c2b398; background: var(--arcade-sheet); box-shadow: 4px 4px 0 #e0d4c0; }
+.chapter-two .arcade-scrapbook::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #d2c3ab; pointer-events: none; }
+.chapter-two .arcade-archive-slot { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 100px; padding: 12px; border: 1px dashed #ac987b; background: #f3eddf; text-align: left; transform: rotate(-1deg); }
+.chapter-two .arcade-archive-slot:nth-child(2) { transform: rotate(1deg); }
+.chapter-two .arcade-archive-slot .arcade-prop { width: 54px; flex: 0 0 54px; }
+.chapter-two .arcade-archive-slot.is-filled { border-style: solid; background: #f8eddd; }
+.chapter-two .arcade-archive-slot.is-selected { outline: 3px solid var(--red); outline-offset: 2px; }
+.chapter-two .arcade-artifacts { display: flex; justify-content: center; gap: 10px; margin: 18px 0; }
+.chapter-two .arcade-artifact { display: flex; flex-direction: column; align-items: center; width: 33.333%; min-width: 0; padding: 8px 5px; border: 1px solid #b8a68b; background: var(--arcade-sheet); box-shadow: 2px 3px 0 #ded0b9; text-align: center; }
+.chapter-two .arcade-artifact .arcade-prop { width: 72px; max-width: 100%; }
+.chapter-two .arcade-artifact span { font-size: 12px; line-height: 1.4; }
+.chapter-two .arcade-artifact[aria-pressed='true'], .chapter-two .arcade-artifact.is-selected { border-color: var(--red); outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* The activity markup shares only controls; its play surfaces stay distinct. */
+.chapter-two .arcade-controls { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px; margin-top: 16px; }
+.chapter-two .arcade-controls > .primary { flex: 1 1 160px; }
+.chapter-two .arcade-controls > .secondary { flex: 1 1 90px; padding-inline: 12px; }
+.chapter-two .arcade-controls > .text-button { flex: 1 1 100%; color: var(--muted); }
+.chapter-two .arcade-feedback { min-height: 40px; margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.chapter-two .arcade-memory { margin: 22px 0 10px; padding: 20px 0; border-top: 1px solid var(--red); border-bottom: 1px solid var(--line); }
+.chapter-two .arcade-memory blockquote { margin: 14px 0; font: 23px/1.45 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-memory p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.chapter-two .arcade-memory .mono, .chapter-two .arcade-memory .eyebrow { font-size: 12px; }
+.chapter-two .arcade-word-paper { position: relative; margin: 20px 0 0; padding: 18px 16px; border-left: 3px solid var(--red); background: #eee6d7; }
+.chapter-two .arcade-word-paper > .arcade-prop { position: absolute; top: 12px; right: 12px; width: 40px; margin: 0; }
+.chapter-two .arcade-word-paper > .mono { display: block; min-height: 28px; padding-right: 48px; }
+.chapter-two .arcade-prompt { margin: 0; font: 23px/1.4 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-tray { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 7px; min-height: 80px; margin: 14px 0 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--ink); }
+.chapter-two .arcade-chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 60px; margin-top: 12px; align-content: start; }
+.chapter-two .arcade-chip, .chapter-two .arcade-word-slot { padding: 11px 14px; border: 1px solid #b3a28b; border-radius: 2px; background: var(--arcade-sheet); box-shadow: 0 2px 0 #d5c7b0; font-size: 15px; line-height: 1.4; }
+.chapter-two .arcade-word-slot { border-color: var(--red); background: #f2e5d8; }
+.chapter-two .arcade-chip[aria-pressed='true'], .chapter-two .arcade-chip.selected { color: var(--red); border-color: var(--red); }
+.chapter-two .arcade-sort-desk > .arcade-prop { width: 64px; margin: 0 0 -15px 8px; transform: rotate(-8deg); }
+.chapter-two .arcade-phrase-card { position: relative; margin: 0 auto 26px; padding: 26px 20px; border: 1px solid var(--ink); border-radius: 18px 18px 18px 2px; background: var(--arcade-sheet); transform: rotate(-2deg); }
+.chapter-two .arcade-phrase-card blockquote { margin: 0; font: 28px/1.3 Georgia, 'Times New Roman', serif; text-align: center; }
+.chapter-two .arcade-phrase-card::after { content: ''; position: absolute; left: 22px; bottom: -10px; width: 18px; height: 18px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: var(--arcade-sheet); transform: skewY(30deg); }
+.chapter-two .arcade-sort-targets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chapter-two .arcade-sort-targets button { padding: 14px 10px; border: 1px solid var(--ink); background: #e7ddcc; font-size: 15px; line-height: 1.4; }
+.chapter-two .arcade-sort-targets button:last-child:nth-child(3) { grid-column: 1 / -1; justify-self: center; min-width: 65%; background: transparent; }
+.chapter-two .arcade-bars { display: grid; gap: 12px; margin: 18px 0; }
+.chapter-two .arcade-bars > div { display: grid; grid-template-columns: minmax(62px, auto) minmax(0, 1fr) 30px; align-items: center; gap: 8px; font-size: 13px; }
+.chapter-two .arcade-bar-label { display: flex; justify-content: space-between; gap: 8px; }
+.chapter-two .arcade-bar-track { display: block; height: 12px; border-bottom: 1px solid var(--line); background: #e6ddce; }
+.chapter-two .arcade-bar-track > span { display: block; height: 100%; min-width: 2px; background: var(--red); }
+.chapter-two .arcade-bars > div:nth-child(2) .arcade-bar-track > span { background: var(--ink); }
+.chapter-two .arcade-tv > .arcade-prop { position: absolute; top: -32px; right: 10px; width: 60px; margin: 0; }
+.chapter-two .arcade-tv { margin-top: 40px; }
+.chapter-two .arcade-tv-screen { font: 22px/1.4 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-frames { margin-top: 14px; }
+.chapter-two .arcade-frames p { margin-top: 10px; padding: 10px 12px; border-left: 2px solid var(--red); font-size: 14px; line-height: 1.5; }
+.chapter-two .arcade-remote > p, .chapter-two .arcade-remote > h2 { margin: 0; font: 12px/1.5 'Courier New', monospace; text-align: center; }
+.chapter-two .arcade-remote button { display: flex; align-items: center; gap: 12px; }
+.chapter-two .arcade-remote button > span:first-child { flex: 0 0 24px; }
+.chapter-two .arcade-remote-dot { display: block; width: 24px; height: 24px; border: 1px solid var(--red); border-radius: 50%; background: #e8d5c1; box-shadow: inset 0 0 0 5px var(--arcade-sheet); }
+.chapter-two .arcade-pack-cell { position: relative; display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 4px; border: 1px solid #c1b297; border-radius: 4px; background: #eee5d7; color: var(--ink); font: 12px/1.3 'Courier New', monospace; }
+.chapter-two .arcade-pack-cell .arcade-prop { width: 100%; max-height: 54px; }
+.chapter-two .arcade-pack-cell.wall { position: relative; z-index: auto; top: auto; left: auto; width: auto; height: auto; border: 1px solid #a18e70; background: #b9a78b; box-shadow: none; pointer-events: none; opacity: 1; }
+.chapter-two .arcade-pack-cell.goal { border: 2px dashed #9f5b4b; background: #e8d7c4; }
+.chapter-two .arcade-pack-cell.occupied { border: 1px solid #9c886c; background: var(--arcade-kraft); }
+.chapter-two .arcade-pack-cell.piece-0 { --piece-paper: #e8c9b5; --piece-edge: #9c4438; border-color: var(--piece-edge); background: var(--piece-paper); color: #773f34; }
+.chapter-two .arcade-pack-cell.piece-1 { --piece-paper: #d2bd99; --piece-edge: #8a7454; border-color: var(--piece-edge); background: var(--piece-paper); }
+.chapter-two .arcade-pack-cell.piece-2 { --piece-paper: #fffaf1; --piece-edge: #95856c; border-color: var(--piece-edge); border-radius: 50%; background: var(--piece-paper); }
+.chapter-two .arcade-pack-cell.piece-0.piece-start { border-right: 0; border-radius: 7px 0 0 7px; }
+.chapter-two .arcade-pack-cell.piece-0.piece-end { border-left: 0; border-radius: 0 7px 7px 0; }
+.chapter-two .arcade-pack-cell.piece-1.piece-start { border-bottom: 0; border-radius: 7px 7px 0 0; }
+.chapter-two .arcade-pack-cell.piece-1.piece-end { border-top: 0; border-radius: 0 0 7px 7px; }
+.chapter-two .arcade-pack-cell.piece-0.piece-start::before { content: ''; position: absolute; z-index: 1; top: -1px; right: -5px; bottom: -1px; width: 6px; border-top: 1px solid var(--piece-edge); border-bottom: 1px solid var(--piece-edge); background: var(--piece-paper); pointer-events: none; }
+.chapter-two .arcade-pack-cell.piece-1.piece-start::before { content: ''; position: absolute; z-index: 1; right: -1px; bottom: -5px; left: -1px; height: 6px; border-right: 1px solid var(--piece-edge); border-left: 1px solid var(--piece-edge); background: var(--piece-paper); pointer-events: none; }
+.chapter-two .arcade-pack-cell.selected { outline: 3px solid var(--red); outline-offset: -3px; background: var(--arcade-sheet); }
+.chapter-two .arcade-pack-cell.selected::before { background: var(--arcade-sheet); }
+.chapter-two .arcade-pack-cell.reachable { border: 2px solid var(--red); background: #f5e4d5; }
+.chapter-two .arcade-pack-cell.reachable::after { content: ''; position: absolute; width: 12px; height: 12px; border: 2px solid var(--red); border-radius: 50%; }
+.chapter-two .arcade-piece { display: block; font: 28px/1 'Courier New', monospace; }
+.chapter-two .arcade-pack-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 12px; color: var(--muted); font: 12px/1.5 'Courier New', monospace; }
+.chapter-two .arcade-pack-legend span:first-child { color: #773f34; }
+.chapter-two .arcade-packing .arcade-controls { display: grid; grid-template-columns: .8fr .8fr 1.5fr; }
+.chapter-two .arcade-scrapbook > .arcade-archive-slot + .arcade-archive-slot { margin-top: 16px; }
+.chapter-two .arcade-artifact-card { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; padding: 8px 5px; border: 1px solid #b8a68b; background: var(--arcade-sheet); box-shadow: 2px 3px 0 #ded0b9; text-align: center; }
+.chapter-two .arcade-artifact-card .arcade-prop { width: 72px; max-width: 100%; }
+.chapter-two .arcade-artifact-card span { font-size: 12px; line-height: 1.4; }
+.chapter-two .arcade-artifact-card[aria-pressed='true'], .chapter-two .arcade-artifact-card.selected { border-color: var(--red); outline: 2px solid var(--red); outline-offset: 2px; }
+.chapter-two .arcade-artifacts > div { min-width: 0; flex: 1 1 0; }
+.chapter-two .arcade-clue-button { width: 100%; margin-top: 4px; padding-inline: 2px; font-size: 12px; }
+.chapter-two .arcade-note { margin: 24px 0; padding: 26px 20px; border: 1px solid #d0c1a8; background: var(--arcade-sheet); box-shadow: 4px 5px 0 #e0d4bf; font: 22px/1.5 Georgia, 'Times New Roman', serif; transform: rotate(-1deg); }
+.chapter-two .arcade-note .arcade-prop { width: 74px; margin: 0 0 18px auto; }
+.chapter-two .arcade-note p { margin-top: 16px; }
+.chapter-two .arcade-reward > .arcade-prop { width: 140px; margin: 16px auto; }
+.chapter-two .arcade-reward > .primary { width: 100%; }
+.arcade-dialog { width: min(calc(100% - 32px), 440px); max-height: calc(100svh - 32px); padding: 22px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+.arcade-dialog::backdrop { background: #302d29bd; }
+.arcade-dialog .arcade-prop { width: 90px; margin: 0 auto 14px; }
+.arcade-dialog p { margin: 14px 0; font-size: 15px; line-height: 1.6; }
+.arcade-dialog button { min-width: 44px; min-height: 48px; }
+.chapter-two .arcade-phrase-card > .arcade-prop { width: 60px; margin: -10px auto 10px; }
+.chapter-two .arcade-phrase-card > .mono { display: block; margin-bottom: 12px; text-align: center; }
+.chapter-two .arcade-answer { margin-top: 18px; color: var(--red); font: 19px/1.4 Georgia, 'Times New Roman', serif; text-align: center; }
+.chapter-two .arcade-tie-rule { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.chapter-two .arcade-evidence-label { margin-top: 6px; }
+.chapter-two .arcade-packing-intro, .chapter-two .arcade-archive-intro { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.chapter-two .arcade-tv-reply { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--red); font: 20px/1.4 Georgia, 'Times New Roman', serif; }
+.chapter-two .arcade-frames .mono { display: block; margin-bottom: 6px; }
+.chapter-two .arcade-skip { display: block; width: 100%; margin-top: 10px; color: var(--muted); }
+.chapter-two .arcade-sort > .primary, .chapter-two .arcade-story > .primary, .chapter-two .arcade-packing > .primary, .chapter-two .arcade-archive > .primary { width: 100%; }
+.chapter-two .arcade-archive-slot { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px 12px; }
+.chapter-two .arcade-archive-slot > .mono, .chapter-two .arcade-archive-slot > span:nth-child(2) { grid-column: 1 / -1; }
+.chapter-two .arcade-archive-slot > span:nth-child(2) { font-size: 15px; line-height: 1.45; }
+.chapter-two .arcade-archive-slot > .arcade-slot-outline { grid-column: 1 / -1; display: grid; place-items: center; min-height: 40px; color: #9c886c; font-size: 24px; }
+.chapter-two .arcade-artifact-card .arcade-artifact { width: 100%; padding: 5px 0; border: 0; box-shadow: none; flex: 1; }
+.chapter-two .arcade-artifact-card .arcade-artifact.selected { outline: 2px solid var(--red); outline-offset: -2px; }
+.chapter-two .arcade-final-props { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: 8px; max-width: 340px; margin: 22px auto -15px; }
+.chapter-two .arcade-final-props .arcade-prop { width: 29%; transform: rotate(-9deg); }
+.chapter-two .arcade-final-props .arcade-prop:nth-child(2) { margin-bottom: 8px; transform: rotate(6deg); }
+.chapter-two .arcade-final-props .arcade-prop:nth-child(3) { transform: rotate(11deg); }
+.chapter-two .arcade-note h1 { font: 400 27px/1.45 Georgia, 'Times New Roman', serif; letter-spacing: -.025em; }
+.chapter-two .arcade-note-stamp { display: block; margin-top: 20px; color: var(--red); font-size: 30px; text-align: right; }
+.chapter-two .arcade-finale > p { margin: 20px 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.chapter-two .arcade-finale > button { display: block; width: 100%; margin-top: 10px; }
+.chapter-two .arcade-reward h1 { margin-bottom: 12px; font-size: 36px; }
+.chapter-two .arcade-reward > p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.arcade-dialog.chapter-two { padding: 22px; max-width: 440px; }
+.arcade-dialog .arcade-dialog-close { display: block; margin: 0 0 22px auto; }
+.chapter-access { display: flex; justify-content: center; max-width: 620px; margin: 22px auto 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.chapter-access button { min-height: 48px; width: 100%; }
+.chapter-two .arcade-tie-help, .chapter-two .arcade-final-archive { margin: 14px 0; padding-inline: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.chapter-two .arcade-tie-help summary, .chapter-two .arcade-final-archive summary { min-height: 48px; padding-block: 14px; color: var(--muted); font-size: 14px; line-height: 1.45; cursor: pointer; }
+.chapter-two .arcade-tie-help summary:focus-visible, .chapter-two .arcade-final-archive summary:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.chapter-two .arcade-tie-help p, .chapter-two .arcade-final-archive p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.chapter-two .arcade-final-archive h2, .chapter-two .arcade-final-archive h3 { margin: 16px 0 10px; font: 21px/1.3 Georgia, 'Times New Roman', serif; }
+
+@media (max-width: 350px) {
+  .chapter-two .arcade-object-label { font-size: 15px; }
+  .chapter-two .arcade-object .arcade-prop { width: 100px; height: 100px; }
+  .chapter-two .arcade-packing-board { gap: 3px; padding: 5px; }
+}
+
+@media (max-height: 720px) and (max-width: 600px) {
+  .chapter-two .arcade-main { padding-top: 12px; }
+  .chapter-two .arcade-back { min-height: 44px; margin-bottom: 8px; }
+  .chapter-two .arcade-sort-desk { margin-top: 16px; padding-bottom: 10px; }
+  .chapter-two .arcade-phrase-card { padding-block: 20px; }
+  .chapter-two .arcade-phrase-card > .arcade-prop { width: 40px; margin-bottom: 8px; }
+}
+
+@media (min-width: 601px) {
+  .chapter-two .arcade-main { padding-top: 28px; }
+  .chapter-two .arcade-intro h1, .chapter-two .arcade-screen-heading h1 { font-size: 48px; }
+  .chapter-two .arcade-drawer { min-height: 610px; max-width: 600px; margin-inline: auto; }
+  .chapter-two .arcade-drawer::before { top: 285px; box-shadow: none; }
+  .chapter-two .arcade-object { width: 33%; }
+  .chapter-two .arcade-object .arcade-prop { width: 140px; height: 140px; }
+  .chapter-two .arcade-object:nth-child(1) { top: 10px; left: 0; }
+  .chapter-two .arcade-object:nth-child(2) { top: 27px; left: 34%; right: auto; }
+  .chapter-two .arcade-object:nth-child(3) { top: 8px; right: 0; left: auto; }
+  .chapter-two .arcade-object:nth-child(4) { top: 310px; left: 14%; right: auto; }
+  .chapter-two .arcade-object:nth-child(5) { top: 300px; right: 13%; left: auto; }
+  .chapter-two .arcade-object-label { font-size: 19px; }
+  .chapter-two .arcade-tv-screen { min-height: 200px; padding: 26px; }
+  .chapter-two .arcade-tv-screen p { font-size: 26px; }
+  .chapter-two .arcade-archive-slot { min-height: 112px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-two *, .chapter-two *::before, .chapter-two *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

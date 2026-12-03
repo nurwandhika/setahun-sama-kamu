@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { lstat, readdir, readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectEnvelope } from './lib/envelope.mjs';
 import { readUnlockSecret, unlockKind, unlockSecretNeedles } from './lib/unlock-policy.mjs';
+import { canonicalChatFields, chapterPrivacyNeedles, sanitizeChapterTwo } from './lib/chat-content.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -47,6 +48,16 @@ async function getSensitiveNeedles() {
     unlockConfig = manifest.unlock;
     unlockKind(unlockConfig);
     collectText(manifest.content, needles);
+    if (manifest.chapter2Source !== undefined) {
+      if (typeof manifest.chapter2Source !== 'string' || !manifest.chapter2Source.trim()) fail('Invalid private chapter source.');
+      const reviewPath = await realpath(path.resolve(privateDir, manifest.chapter2Source));
+      const relative = path.relative(await realpath(privateDir), reviewPath);
+      if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) fail('Private chapter source escapes the ignored directory.');
+      const review = JSON.parse(await readFile(reviewPath, 'utf8'));
+      if (review.version !== 1) fail('Invalid private chapter review version.');
+      sanitizeChapterTwo(review.chapter2);
+      for (const needle of chapterPrivacyNeedles(review)) needles.add(needle);
+    }
     for (const photo of manifest.photos) {
       collectText(photo.alt, needles);
       collectText(photo.caption, needles);
@@ -73,7 +84,8 @@ function checkText(bytes, needles, published = false) {
   if (bytes.includes(0)) fail('Unexpected binary data in public text.');
   const text = bytes.toString('utf8');
   const lower = text.toLowerCase();
-  if (needles.some(needle => lower.includes(needle))) fail('Private text or a source filename was found in public content.');
+  const privateFields = new Set(canonicalChatFields(text));
+  if (needles.some(needle => lower.includes(needle) || privateFields.has(needle))) fail('Private text or a source filename was found in public content.');
   if (published && /(?:drive\.google\.com|googleusercontent\.com|sourceMappingURL\s*=)/i.test(text)) {
     fail('Publish directory contains an original-media URL or source map reference.');
   }

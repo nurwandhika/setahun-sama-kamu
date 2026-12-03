@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encryptPayload } from '../scripts/lib/envelope.mjs';
+import { createChatFixture } from './chat-fixture.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const key = 'synthetic-checks-only-never-use-for-real-content';
@@ -15,8 +16,8 @@ async function sandbox(t, fixture = false) {
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(tmpdir()));
   assert.ok(path.basename(directory).startsWith('gift-privacy-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const folder of ['scripts/lib', 'public', 'dist/assets']) await mkdir(path.join(directory, folder), { recursive: true });
-  for (const file of ['scripts/check-privacy.mjs', 'scripts/lib/envelope.mjs', 'scripts/lib/unlock-policy.mjs']) {
+  for (const folder of ['scripts/lib', 'src', 'public', 'dist/assets']) await mkdir(path.join(directory, folder), { recursive: true });
+  for (const file of ['scripts/check-privacy.mjs', 'scripts/lib/envelope.mjs', 'scripts/lib/unlock-policy.mjs', 'scripts/lib/chat-content.mjs', 'scripts/lib/chat.mjs', 'src/chapter-two-data.ts']) {
     await copyFile(path.join(projectRoot, file), path.join(directory, file));
   }
   execFileSync('git', ['init', '--quiet'], { cwd: directory });
@@ -102,5 +103,33 @@ test('local privacy guard rejects plaintext birthday variants without blocking s
     assert.equal(result.stderr.includes(variant), false);
   }
   await writeFile(path.join(directory, 'dist/assets/app.js'), 'const genericYear = 1997;');
+  assert.equal(run(directory, [], false).status, 0);
+});
+
+test('optional chapter privacy checks reject review evidence and archive names in public files', async t => {
+  const directory = await sandbox(t);
+  await writePrivatePolicy(directory, undefined, key);
+  await mkdir(path.join(directory, '.private/chat'));
+  await writeFile(path.join(directory, '.private/manifest.json'), JSON.stringify({
+    version: 1, mode: 'real', content: {}, photos: [], chapter2Source: 'chat/review.json',
+  }));
+  await writeFile(path.join(directory, '.private/chat/review.json'), JSON.stringify({
+    version: 1, source: { archiveBasename: 'synthetic-chat-export.zip', senderMap: { 'Person A': 'Person A', 'You': 'Person B' } },
+    policy: {}, evidence: [{ text: 'An unpublished evidence sentence.' }], chapter2: createChatFixture(),
+  }));
+  assert.equal(run(directory, [], false).status, 0);
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'const accidental = "An unpublished evidence sentence.";');
+  assert.notEqual(run(directory, [], false).status, 0);
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'console.log("generic UI");');
+  await writeFile(path.join(directory, 'src/leak.ts'), 'const source = "synthetic-chat-export.zip";');
+  assert.notEqual(run(directory, [], false).status, 0);
+  await rm(path.join(directory, 'src/leak.ts'));
+  for (const leak of ['const date = "2025-06-14";', 'const data = { phrase : "paper" };',
+    'const data = { "phrase": "paper" };', "const data = { phrase: 'paper' };",
+    'const data = { counts : [ 3, 3 ] };', 'const data = { answer: [ "blue" ] };']) {
+    await writeFile(path.join(directory, 'dist/assets/app.js'), leak);
+    assert.notEqual(run(directory, [], false).status, 0);
+  }
+  await writeFile(path.join(directory, 'dist/assets/app.js'), 'const genericLabels = ["paper", "blue"];');
   assert.equal(run(directory, [], false).status, 0);
 });

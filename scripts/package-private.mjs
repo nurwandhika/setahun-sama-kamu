@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import heicConvert from 'heic-convert';
 import { encryptPayload, decryptPayload } from './lib/envelope.mjs';
 import { readUnlockSecret, unlockKind, validateUnlockSecret } from './lib/unlock-policy.mjs';
+import { sanitizeChapterTwo } from './lib/chat-content.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const privateDir = path.join(root, '.private');
@@ -87,6 +88,15 @@ async function main() {
   validateManifest(manifest);
   const kind = unlockKind(manifest.unlock);
   const canonicalPrivateDir = await realpath(privateDir);
+  let chapter2;
+  if (manifest.chapter2Source !== undefined) {
+    if (typeof manifest.chapter2Source !== 'string' || !manifest.chapter2Source.trim()) throw new Error('Invalid private chapter source.');
+    const reviewPath = await realpath(path.resolve(privateDir, manifest.chapter2Source));
+    if (!contained(canonicalPrivateDir, reviewPath)) throw new Error('Chapter source must remain inside the ignored private directory.');
+    const review = JSON.parse(await readFile(reviewPath, 'utf8'));
+    if (review.version !== 1) throw new Error('Invalid private chapter review version.');
+    chapter2 = sanitizeChapterTwo(review.chapter2);
+  }
   if (!existsSync(passphrasePath)) {
     if (kind === 'birthday') throw new Error('Birthday unlock requires an existing local secret file.');
     await writeFile(passphrasePath, `${randomBytes(32).toString('base64url')}\n`, { mode: 0o600, flag: 'wx' });
@@ -114,7 +124,7 @@ async function main() {
       ...(photo.dateLabel !== undefined ? { dateLabel: photo.dateLabel } : {}),
       ...(photo.focalPoint !== undefined ? { focalPoint: photo.focalPoint } : {}) });
   }
-  const payload = { version: 1, content: manifest.content, photos };
+  const payload = { version: 1, content: manifest.content, photos, ...(chapter2 ? { chapter2 } : {}) };
   const encrypted = await encryptPayload(payload, passphrase, manifest.mode === 'fixture');
   if (encrypted.byteLength > 12 * 1024 * 1024) throw new Error('Encrypted package exceeds the mobile size budget.');
   const roundtrip = await decryptPayload(encrypted, passphrase);

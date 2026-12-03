@@ -1,3 +1,5 @@
+import { validChapterTwo, type ChapterTwoContent } from './chapter-two-data.ts';
+
 export interface Photo {
   mime: string;
   data: string;
@@ -13,6 +15,7 @@ export interface Gift {
   version: number;
   content: { title: string; recipient: string; age: number; closing: string; chapters: string[]; [key: string]: unknown };
   photos: Photo[];
+  chapter2?: ChapterTwoContent;
 }
 export async function unlock(password: string): Promise<Gift> {
   const response = await fetch(`${import.meta.env.BASE_URL}gift.bin`, {cache: 'no-store', credentials: 'omit'});
@@ -24,6 +27,7 @@ export async function unlock(password: string): Promise<Gift> {
   const decoded = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(25,37),additionalData:bytes.slice(0,37)}, key, bytes.slice(37));
   const gift: Gift = JSON.parse(new TextDecoder().decode(decoded));
   if (gift.version !== 1 || gift.photos.length !== 7 || !gift.content?.title || !Array.isArray(gift.content.chapters)) throw new Error('unavailable');
+  if (!validChapterTwo(gift.chapter2)) delete gift.chapter2;
   try {for (const photo of gift.photos) {
     if (photo.mime !== 'image/webp') throw new Error('unavailable');
     const binary = atob(photo.data);

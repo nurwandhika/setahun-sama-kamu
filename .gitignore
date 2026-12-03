@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .private/
+*.zip
+*.ZIP
 private/
 originals/
 optimized/

@@ -2,6 +2,7 @@ import './style.css';
 import { unlock, type Gift, type Photo } from './content.ts';
 import { BOARDS, extendPath, extendTowardCell, hintPath, isSolved, sameCell, validPath, type Cell } from './game.ts';
 import { INITIAL_SWAPS, MISSING_TILES, isPermutation, swapTiles, photoSolved, photoHint, validPlacement, placePiece, completionSolved, completionHint } from './photo-game.ts';
+import { mountChapterTwo } from './chapter-two.ts';
 
 type Stage = 'cover'|'route1'|'reveal1'|'swap'|'reveal2'|'complete'|'reveal3'|'closing'|'album';
 interface Progress { version:2; stage:Stage; photo:number; paths:Cell[][]; tiles:number[][]; round:number; placed:number[]; revealed:number; }
@@ -14,6 +15,10 @@ let selectedTile:number|null = null;
 let selectedPiece:number|null = null;
 let pieceFeedback = '';
 let busy = false;
+let currentChapter=1;
+try {currentChapter=localStorage.getItem('gift-view-v1')==='2'?2:1;}catch{/* Storage is optional. */}
+let closeChapterTwo:(()=>void)|null=null;
+function selectChapter(chapter:number){currentChapter=chapter;try{localStorage.setItem('gift-view-v1',String(chapter));}catch{}render();}
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 function fresh():Progress {return {version:2,stage:'cover',photo:0,paths:[[],[]],tiles:INITIAL_SWAPS.map(tiles=>[...tiles]),round:0,placed:[],revealed:0};}
 function restore():Progress {
@@ -41,12 +46,20 @@ function shell(body:string,chapter=0) {
   app.innerHTML=`<div class="page ${gift&&state.stage==='cover'?'cover-page':''}"><header class="masthead"><span class="edition">${gift?escape(gift.content.recipient)+' / '+escape(gift.content.age):'UNTUK DIBUKA PELAN-PELAN'}</span>${gift?`<div class="header-actions">${state.revealed===7?'<button id="open-album" class="text-button small">Album</button>':''}<button id="lock" class="text-button small" aria-label="Kunci hadiah">Kunci</button></div>`:'<span class="seal-mark" aria-hidden="true">✳</span>'}</header>${gift?`<div class="chapter-track" aria-label="Bab ${chapter} dari 3"><span style="width:${chapter/3*100}%"></span></div>`:''}<main id="main" tabindex="-1">${body}</main><footer><span>sedikit waktu, banyak cerita.</span><span class="footer-mark" aria-hidden="true">✳</span></footer></div><div id="announcement" class="sr-only" aria-live="polite"></div>`;
   on('lock',lock);
   on('open-album',()=>go('album',0));
+  if(gift?.chapter2){
+    const access=document.createElement('nav');access.className='chapter-access';access.setAttribute('aria-label','Pilihan chapter');
+    access.innerHTML='<button id="open-chapter-two" class="secondary">Buka Chapter 2</button>';
+    document.getElementById('main')!.after(access);
+    on('open-chapter-two',()=>selectChapter(2));
+  }
 }
 function announce(message:string) {const el=document.getElementById('announcement');if(el)el.textContent=message;}
-function lock() {gift?.photos.forEach(p=>p.url&&URL.revokeObjectURL(p.url));gift=null;document.title='Buka hadiah';render();}
+function lock() {closeChapterTwo?.();closeChapterTwo=null;gift?.photos.forEach(p=>p.url&&URL.revokeObjectURL(p.url));gift=null;document.title='Buka hadiah';render();}
 function render() {
+  closeChapterTwo?.();closeChapterTwo=null;
   if(!gift) return renderLock();
   document.title='Buka hadiah';
+  if(currentChapter===2&&gift.chapter2){closeChapterTwo=mountChapterTwo(app,gift.chapter2,{back:()=>selectChapter(1),lock});return;}
   const stage=state.stage;
   if(stage==='cover') {
     shell(`<section class="cover"><div class="eyebrow">SEBUAH ALBUM KECIL</div><div class="cover-type"><span class="ink-orbit" aria-hidden="true"></span><h1>${escape(gift.content.title)}</h1><span class="cover-star" aria-hidden="true">✳</span></div><div class="cover-bottom"><p>Satu jalan kecil, beberapa potongan foto.<br>Yuk, buka satu-satu.</p><button id="start" class="primary">Mulai</button></div><div class="cover-note mono">disimpan baik-baik. dibuka hari ini.</div></section>`);

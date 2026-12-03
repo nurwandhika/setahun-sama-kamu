@@ -93,3 +93,43 @@ Local fixture development must explicitly set the private manifest's `mode` to `
 The [deployment workflow](./.github/workflows/deploy.yml) runs only on manual dispatch. It installs from the lockfile, tests, builds, validates, uploads only `dist/`, and deploys through GitHub's official Pages actions. It needs no original photos, Drive access, passphrase, or private manifest. GitHub Pages must be configured to use GitHub Actions, and [vite.config.ts](./vite.config.ts) must match the repository's Pages path. Verify the authenticated account and repository visibility before creation; a public repository requires the owner's explicit approval. Do not overwrite an existing repository.
 
 The Pages URL may be public even for a private repository. Check the deployed page while signed out, confirm the generic lock screen and wrong-password handling, then privately verify the real unlock and all photos. Test narrow mobile, desktop, keyboard, touch, refresh/resume, reduced motion, and album navigation. Simulated mobile tests do not replace a quick check in an actual phone browser.
+
+## Optional second chapter — local review draft
+
+The second chapter is an illustrated drawer with five independent single-player activities: word-chip assembly, phrase sorting, a branching paper television, a turn-based packing board, and a matching scrapbook. The final note opens even after skipping or mismatching the archive. Every activity can be replayed from the drawer. The 4×4 packing board has a breadth-first solver; hints use the current arrangement rather than a prerecorded answer. Its shortest solution is eight moves.
+
+The existing first chapter stays intact. Its unlocked pages show **Buka Chapter 2** only when the decrypted payload contains a valid second chapter. Chapter 1 progress uses its existing storage key; the drawer stores only indices, positions and flags under `gift-arcade-v1`. `gift-view-v1` remembers which chapter to reopen after unlocking. No messages, names, dates, counts, or answers are written to browser storage. Both chapters share the encrypted package and the existing unlock; there is no plaintext preview route.
+
+Private review inputs stay in the ignored `.private/chat/` directory. Read only the exported text entry from an authorized local archive, not its media. Keep that extract at `.private/chat/export.txt`. The editable `.private/chat/review.json` contains minimal source evidence, attribution, the reviewed alias map, reproducible counts, and the player-facing `chapter2` object. Add `"chapter2Source": "chat/review.json"` to `.private/manifest.json` to include it. Omit the property to package Chapter 1 alone. The packer resolves the path inside the private directory and whitelists only gameplay fields: full chat, provenance and audit metadata never enter the encrypted payload.
+
+To verify editorial counts and preview the draft:
+
+```sh
+node scripts/chat-audit.mjs
+npm run package:private
+npm test
+npm run build
+npm run check:privacy
+npm run preview -- --port 4173
+```
+
+Open the local server at the configured project subpath, unlock, and choose **Buka Chapter 2**. Public browser fixtures are explicitly fictional and generated in memory. The second-chapter E2E suite intentionally refuses non-local URLs while this is a review draft. Run its focused checks with:
+
+```sh
+npm run test:e2e -- tests/e2e/chapter-two.spec.ts
+```
+
+For real-content checks, use the private runtime environment flag shown above. Screenshots, traces and videos remain disabled for automated runs; any separate private visual QA belongs under `.private/qa/`.
+
+This draft is developed on `feat/chapter-two-chat-arcade`. Do not push to the deployment branch or dispatch a deployment until the owner approves the selected material and draft. Once approved, the exact release sequence is:
+
+```sh
+git switch main
+git merge --ff-only feat/chapter-two-chat-arcade
+npm test
+npm run build
+npm run check:privacy
+git push origin main
+```
+
+Then manually dispatch the **Deploy encrypted gift** workflow on `main` in GitHub Actions. A non-fast-forward merge must be reviewed and validated before release; do not force-push. The workflow remains manual-only and uploads only the validated build directory.
