@@ -92,6 +92,8 @@ Local fixture development must explicitly set the private manifest's `mode` to `
 
 The [deployment workflow](./.github/workflows/deploy.yml) runs only on manual dispatch. It installs from the lockfile, tests, builds, validates, uploads only `dist/`, and deploys through GitHub's official Pages actions. It needs no original photos, Drive access, passphrase, or private manifest. GitHub Pages must be configured to use GitHub Actions, and [vite.config.ts](./vite.config.ts) must match the repository's Pages path. Verify the authenticated account and repository visibility before creation; a public repository requires the owner's explicit approval. Do not overwrite an existing repository.
 
+After deployment, a separate job checks the public URL without authentication and compares HTML, JavaScript, CSS, and encrypted-package hashes against the build using [verify-pages.mjs](./scripts/verify-pages.mjs). It then exercises the deployed UI with fictional encrypted fixtures on phone and desktop. This job explicitly disables real-content test mode: it never receives the private unlock value or chat export. Real-content browser verification remains a separate owner-local check.
+
 The Pages URL may be public even for a private repository. Check the deployed page while signed out, confirm the generic lock screen and wrong-password handling, then privately verify the real unlock and all photos. Test narrow mobile, desktop, keyboard, touch, refresh/resume, reduced motion, and album navigation. Simulated mobile tests do not replace a quick check in an actual phone browser.
 
 ## Optional second chapter

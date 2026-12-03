@@ -47,6 +47,8 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
       id-token: write
@@ -57,3 +59,35 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DEPLOYED_URL: ${{ needs.deploy.outputs.page_url }}
+      GIFT_E2E_URL: ${{ needs.deploy.outputs.page_url }}
+      GIFT_E2E_ALLOW_REMOTE: '1'
+      GIFT_E2E_REAL: '0'
+    steps:
+      - name: Check out the deployed source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Rebuild public artifacts for exact comparison
+        run: npm run build
+      - name: Verify unauthenticated Pages URL and published artifact hashes
+        run: node scripts/verify-pages.mjs
+      - name: Install browser for public verification
+        run: npx playwright install --with-deps chromium
+      - name: Verify deployed Chapter 2 using only fictional encrypted fixtures
+        run: npm run test:e2e -- tests/e2e/chapter-two.spec.ts --project=phone-320 --project=desktop
+      - name: Verify deployed Chapter 1 using only fictional encrypted fixtures
+        run: npm run test:e2e -- tests/e2e/gift.spec.ts --project=phone-320 --grep 'birthday unlock, route, three photo rounds, completion, album and replay'
