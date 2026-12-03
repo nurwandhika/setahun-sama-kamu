@@ -172,17 +172,24 @@ export function mountChapterTwo(host:HTMLElement,data:ChapterTwoContent,actions:
     host.querySelector('#arcade-final-drawer')!.before(archive);
     click('arcade-final-drawer',()=>navigate(0));click('arcade-final-one',actions.back);
   }
+  function dismissDialog(dialog:HTMLDialogElement){
+    if(dialog.open)dialog.close();
+    dialogs.delete(dialog);dialog.remove();
+  }
   function showDialog(body:string,label:string){
+    // Native close events are queued; remove old dialogs before another can open.
+    [...dialogs].forEach(dismissDialog);
     const dialog=document.createElement('dialog');dialog.className='arcade-dialog chapter-two';dialog.setAttribute('aria-label',label);
     dialog.innerHTML=`<button class="secondary arcade-dialog-close" autofocus>Tutup</button>${body}`;
     document.body.append(dialog);dialogs.add(dialog);
-    dialog.querySelector('button')!.addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('close',()=>{dialogs.delete(dialog);dialog.remove();});dialog.showModal();return dialog;
+    dialog.querySelector('button')!.addEventListener('click',()=>dismissDialog(dialog));
+    dialog.addEventListener('cancel',event=>{event.preventDefault();dismissDialog(dialog);});
+    dialog.addEventListener('close',()=>dismissDialog(dialog));dialog.showModal();return dialog;
   }
   function confirmReset(){
     const dialog=showDialog('<h2>Mulai lagi dari laci pertama?</h2><p>Progres Chapter 1 tetap tersimpan.</p><button id="arcade-confirm-reset" class="primary">Ya, ulangi Chapter 2</button>','Ulangi Chapter 2');
-    dialog.querySelector('#arcade-confirm-reset')!.addEventListener('click',()=>{dialog.close();state=freshArcade();feedback='';persist();render(true);});
+    dialog.querySelector('#arcade-confirm-reset')!.addEventListener('click',()=>{dismissDialog(dialog);state=freshArcade();feedback='';persist();render(true);});
   }
   persist();render(true);
-  return ()=>{active=false;dialogs.forEach(dialog=>{dialog.close();dialog.remove();});dialogs.clear();data=undefined as never;};
+  return ()=>{active=false;[...dialogs].forEach(dismissDialog);data=undefined as never;};
 }

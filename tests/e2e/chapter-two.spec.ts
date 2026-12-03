@@ -285,3 +285,32 @@ test('skip, replay, reduced motion, relock and chapter-only reset remain usable'
   expect(await chapterOneState(page)).toBe(originalChapter);
   await expect(page.locator('#start')).toBeVisible();
 });
+
+test('reset dialogs close and reopen in the same event turn without duplicate controls', async ({ page }) => {
+  await page.goto('./');
+  await unlock(page);
+  await activate(page, '#open-chapter-two');
+  await activate(page, '#arcade-reset');
+  await expect(page.locator('#arcade-confirm-reset')).toHaveCount(1);
+  const reopened = await page.evaluate(() => {
+    // Keep both clicks in one event turn: a queued native close event must not
+    // leave the dismissed dialog around when the next one is inserted.
+    document.querySelector<HTMLButtonElement>('.arcade-dialog-close')!.click();
+    document.querySelector<HTMLButtonElement>('#arcade-reset')!.click();
+    return {
+      dialogs: document.querySelectorAll('dialog').length,
+      confirmations: document.querySelectorAll('#arcade-confirm-reset').length,
+    };
+  });
+  expect(reopened).toEqual({ dialogs: 1, confirmations: 1 });
+  const confirmed = await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('#arcade-confirm-reset')!.click();
+    return {
+      dialogs: document.querySelectorAll('dialog').length,
+      confirmations: document.querySelectorAll('#arcade-confirm-reset').length,
+    };
+  });
+  expect(confirmed).toEqual({ dialogs: 0, confirmations: 0 });
+  expect((await state(page)).done).toEqual([false, false, false, false, false]);
+  await expect(page.locator('[data-activity]')).toHaveCount(5);
+});
